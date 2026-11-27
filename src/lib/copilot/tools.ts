@@ -13,13 +13,30 @@ export type ProposalCard = { action_id: string; kind: string; title: string; ite
 
 const cap = <T>(rows: T[], n = 60) => (rows.length > n ? { rows: rows.slice(0, n), truncated: true, total_rows: rows.length } : { rows, truncated: false, total_rows: rows.length });
 
+/** What the model sees: no SQL text, no null fields, at most 25 rows per list. The full result stays in the trace for the UI. */
+function compact(v: unknown, depth = 0): unknown {
+  if (Array.isArray(v)) {
+    const arr = v.slice(0, 25).map((x) => compact(x, depth + 1));
+    return v.length > 25 ? [...arr, { note: `${v.length - 25} more rows not shown; refine the query` }] : arr;
+  }
+  if (v && typeof v === "object") {
+    const o: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (k === "sql" || x == null || (k === "truncated" && x === false)) continue;
+      o[k] = compact(x, depth + 1);
+    }
+    return o;
+  }
+  return v;
+}
+
 export function buildTools(ctx: { asOf: string; threadId: string | null; trace: TraceItem[]; cards: ProposalCard[] }) {
   const wrap = <A, R>(name: string, fn: (a: A) => Promise<R>) => async (args: A): Promise<R | { error: string }> => {
     const t0 = Date.now();
     let result: R | { error: string };
     try { result = await fn(args); } catch (e) { result = { error: (e as Error).message }; }
     ctx.trace.push({ tool: name, args, result, ms: Date.now() - t0 });
-    return result;
+    return compact(result) as R | { error: string };
   };
 
   const propose = async (kind: string, title: string, items: Record<string, unknown>[], payload: unknown) => {
