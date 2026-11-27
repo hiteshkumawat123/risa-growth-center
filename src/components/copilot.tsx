@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 import { asOfToTs, useApp } from "./app-state";
 
 type Trace = { tool: string; args: unknown; result: unknown; ms: number };
-type CardT = { action_id: string; kind: string; title: string; items: Record<string, unknown>[]; status?: "pending" | "approved" | "rejected" | "error"; note?: string };
+type CardT = { action_id: string; kind: string; title: string; items: Record<string, unknown>[]; status?: "pending" | "approved" | "rejected" | "error" | "expired"; note?: string };
 type Msg = { role: "user" | "assistant"; content: string; trace?: Trace[]; cards?: CardT[]; toolContext?: string; error?: boolean };
 
 const SUGGESTIONS = [

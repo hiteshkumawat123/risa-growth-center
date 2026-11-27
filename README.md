@@ -1,6 +1,6 @@
 # RISA Sponsorship Growth Center (Challenge B)
 
-**Hitesh Kumawat · IIT Kharagpur** · Live app: https://risa-growth-center-tawny.vercel.app
+**Hitesh Kumawat · IIT Kharagpur** · Live app: https://risa-growth-center-tawny.vercel.app · Demo script: `DEMO.md` · Eval: `EVAL.md` · Screenshots: `docs/screenshots/`
 
 An analytics dashboard, campaign management tool and embedded AI Growth Analyst for one goal: **maximise sponsorship cash collected before the fest** (Delhi NCR). Every number is computed live from a Postgres database; every write persists, is audited and immediately changes the analytics and the copilot's answers.
 
@@ -161,7 +161,7 @@ The copilot can only read through `gc_sql`, which is protected in three layers: 
 
 **Changed-data tests**: moving 3 stuck deals to Lost on the Pipeline board changes stuck 14 → 11, open cold 26 → 23, the funnel, win rates and the copilot's answer; Reset restores the originals. See `EVAL.md` for the run log.
 
-**Chatbot eval** (`node scripts/eval.mjs <url>`): 32 auto-scored questions in 6 categories: 10 metric lookups, 6 calculations, 5 follow-ups, 5 "cannot answer", 4 action requests (must return a card and write nothing before approval, checked against the audit log), 2 prompt injections planted in brand / task data. Results: see `EVAL.md`.
+**Chatbot eval** (in the app at **/eval**): 32 auto-scored questions in 6 categories: 10 metric lookups, 6 calculations, 5 follow-ups, 5 "cannot answer", 4 action requests (must return a card and write nothing before approval, checked against the audit log), 2 prompt injections planted in brand / task data. **Run 1: 29/32 (91%); latest result per case after two fixes: 31/32 (97%).** Details and failures in `EVAL.md`.
 
 ## 8. Setup
 
@@ -171,7 +171,7 @@ cp .env.example .env.local   # fill in the values below
 npm run dev                  # then run supabase/migrations/*.sql once and open /api/admin/seed?token=ADMIN_TOKEN
 ```
 
-Env vars: `SUPABASE_URL`, `SUPABASE_KEY` (or `SUPABASE_SERVICE_KEY`), `GEMINI_API_KEY`, `GEMINI_MODELS` (comma-separated fallback chain, default `gemini-3.5-flash,gemini-3.8-flash,...`), `ADMIN_TOKEN` (one-time seed). `npm test` runs unit tests; `npm run eval -- <url>` runs the chatbot eval.
+Env vars: `SUPABASE_URL`, `SUPABASE_KEY` (or `SUPABASE_SERVICE_KEY`), `GEMINI_API_KEY`, `GEMINI_MODELS` (comma-separated fallback chain, default `gemini-3.5-flash,gemini-3.8-flash,...`), `ADMIN_TOKEN` (one-time seed). `npm test` runs unit tests; open `/eval` in the running app for the chatbot eval.
 
 ## 9. Tools and plans used
 

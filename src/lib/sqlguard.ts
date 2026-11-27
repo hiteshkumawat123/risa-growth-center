@@ -5,7 +5,7 @@ export const ALLOWED_RELATIONS = new Set([
   "v_interactions", "v_qualification_history", "v_opportunity_history", "v_brand_qualification", "v_targets",
   "v_opportunities", "v_stuck_deals", "v_attempts", "v_campaigns", "v_campaign_kpis", "v_funnel_by_campaign",
   "v_funnel", "v_targets_vs_actuals", "v_weekly_trend", "v_changes_7d", "v_payments", "v_tasks", "v_brands",
-  "v_activations", "v_assumptions", "v_decision_rules", "v_audit_log", "v_settings", "v_event", "v_contacts", "v_team",
+  "v_activations", "v_assumptions", "v_decision_rules", "v_audit_log", "v_settings", "v_event", "v_contacts", "v_team", "v_pending_actions",
 ]);
 
 const FORBIDDEN = /\b(insert|update|delete|merge|truncate|drop|alter|create|grant|revoke|copy|call|do|vacuum|set|reset|lock|listen|notify|prepare|execute|refresh|pg_sleep|pg_read\w*|lo_import|dblink|set_config)\b/i;

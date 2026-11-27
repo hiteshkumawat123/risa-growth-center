@@ -485,3 +485,8 @@ begin
 end $$;
 revoke all on function public.gc_snapshot_seed(text) from public;
 grant execute on function public.gc_snapshot_seed(text) to anon, authenticated, service_role;
+
+-- card status lookup for persisted chat threads
+create or replace view growth.v_pending_actions as select action_id, kind, status, decided_by, decided_at from growth.pending_actions;
+grant select on growth.v_pending_actions to gc_reader;
+-- Supabase's safeupdate extension rejects DELETE without WHERE for API roles; gc_import uses "where true".
