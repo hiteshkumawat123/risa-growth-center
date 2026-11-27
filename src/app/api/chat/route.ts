@@ -30,33 +30,46 @@ export async function POST(req: Request) {
   let threadId = body.threadId ?? null;
   if (!threadId) threadId = await rpc<string>("gc_chat_save", { p_thread: null, p_title: message.slice(0, 80), p_messages: [], p_tool_calls: [] });
 
-  const trace: TraceItem[] = [];
-  const cards: ProposalCard[] = [];
-  const tools = buildTools({ asOf, threadId, trace, cards });
   const history: ModelMessage[] = (body.history ?? []).slice(-16).map((h) =>
     h.role === "assistant"
       ? { role: "assistant", content: h.toolContext ? `${h.content}\n\n<tool_context>\n${h.toolContext}\n</tool_context>` : h.content }
       : { role: "user", content: h.content });
 
   const google = createGoogleGenerativeAI({ apiKey });
-  const modelId = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  // Fallback chain: a busy or retired model should not take the copilot down.
+  const models = (process.env.GEMINI_MODELS || `${process.env.GEMINI_MODEL || "gemini-3.8-flash"},gemini-3.7-flash,gemini-3.5-flash,gemini-3.5-flash-lite`)
+    .split(",").map((m) => m.trim()).filter((m, i, a) => m && a.indexOf(m) === i);
+  let trace: TraceItem[] = [];
+  let cards: ProposalCard[] = [];
   let text = "";
-  try {
-    const result = await generateText({
-      model: google(modelId),
-      system: systemPrompt({ asOf, page: body.page, filters: body.filters }),
-      messages: [...history, { role: "user", content: message }],
-      tools,
-      stopWhen: isStepCount(12),
-      temperature: 0,
-    });
-    text = result.text?.trim() || "";
-    if (!text) text = "I ran the tools but did not produce a final answer. Please rephrase or ask a narrower question.";
-  } catch (e) {
-    const msg = (e as Error).message || "Model error";
-    text = /quota|rate|429|exhausted/i.test(msg)
-      ? "The AI provider's free-tier rate limit was hit. Wait ~30 seconds and ask again. (All dashboard numbers remain live.)"
-      : `The copilot hit an error: ${msg.slice(0, 300)}`;
+  let modelId = models[0];
+  let lastErr = "";
+  for (const m of models) {
+    modelId = m;
+    trace = [];
+    cards = [];
+    try {
+      const result = await generateText({
+        model: google(m),
+        system: systemPrompt({ asOf, page: body.page, filters: body.filters }),
+        messages: [...history, { role: "user", content: message }],
+        tools: buildTools({ asOf, threadId, trace, cards }),
+        stopWhen: isStepCount(12),
+        temperature: 0,
+        maxRetries: 1,
+      });
+      text = result.text?.trim() || "I ran the tools but did not produce a final answer. Please rephrase or ask a narrower question.";
+      lastErr = "";
+      break;
+    } catch (e) {
+      lastErr = (e as Error).message || "Model error";
+      if (!/high demand|overloaded|unavailable|no longer available|not found|503|429|quota|exhausted|rate/i.test(lastErr)) break;
+    }
+  }
+  if (lastErr) {
+    text = /quota|rate|429|exhausted|high demand|overloaded|503/i.test(lastErr)
+      ? "The AI provider is busy or rate-limited right now (free tier). Wait ~30 seconds and ask again. All dashboard numbers remain live."
+      : `The copilot hit an error: ${lastErr.slice(0, 300)}`;
   }
 
   const ctx = toolContext(trace);
