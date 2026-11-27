@@ -1,0 +1,2 @@
+insert into growth.event (event_name,history_start,history_end,event_starts_at,event_ends_at,timezone,currency,fictional) values
+('CampusFest 2025','2025-01-15 00:00:00+05:30','2025-04-20 00:00:00+05:30','2025-04-12 10:00:00+05:30','2025-04-13 20:00:00+05:30','Asia/Kolkata','INR',true);

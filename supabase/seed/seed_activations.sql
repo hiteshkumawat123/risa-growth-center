@@ -1,0 +1,4 @@
+insert into growth.seed_sponsor_activations (brand_name,opportunity_name,attendee_campaign_name,activation_note,linked_at,activation_id,brand_id,opportunity_id,attendee_campaign_id) values
+('Beardo','Beardo festival partnership','Creator Partners','Sponsor-supported attendee campaign activation. This link records an association; it does not establish incremental visitor impact.','2025-03-10 12:00:00+05:30','L001','A001','O001','C03'),
+('Mosaic Mobility','Mosaic Mobility festival partnership','College Partnerships','Sponsor-supported attendee campaign activation. This link records an association; it does not establish incremental visitor impact.','2025-04-03 12:00:00+05:30','L002','A003','O004','C04'),
+('Maple Devices','Maple Devices festival partnership','Community Groups','Sponsor-supported attendee campaign activation. This link records an association; it does not establish incremental visitor impact.','2025-03-02 12:00:00+05:30','L003','A006','O007','C07');
