@@ -5,7 +5,7 @@ import { rpc } from "@/lib/db";
 import { buildTools, type ProposalCard, type TraceItem } from "@/lib/copilot/tools";
 import { systemPrompt } from "@/lib/copilot/prompt";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 type Hist = { role: "user" | "assistant"; content: string; toolContext?: string };
 
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
         system: systemPrompt({ asOf, page: body.page, filters: body.filters }),
         messages: [...history, { role: "user", content: message }],
         tools: buildTools({ asOf, threadId, trace, cards }),
-        stopWhen: isStepCount(12),
+        stopWhen: isStepCount(10),
         temperature: 0,
         maxRetries: 1,
       });

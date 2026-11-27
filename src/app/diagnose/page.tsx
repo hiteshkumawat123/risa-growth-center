@@ -7,7 +7,6 @@ import { dateIST, lakh, num, pct, ratio } from "@/lib/format";
 type Step = { key: string; label: string; rate: (r: Row) => number | null };
 const STEPS: Step[] = [
   { key: "attempt_meeting", label: "Attempt → meeting", rate: (r) => ratio(r.meetings_held, r.attempts) },
-  { key: "meeting_opp", label: "Meeting → opp", rate: (r) => ratio(r.opps, r.meetings_held) },
   { key: "opp_proposal", label: "Opp → proposal", rate: (r) => ratio(r.proposals, r.opps) },
   { key: "proposal_won", label: "Proposal → won", rate: (r) => ratio(r.confirmed, r.proposals) },
 ];
@@ -81,7 +80,7 @@ export default function Diagnose() {
               ]} />
             </MetricCard>
             <MetricCard m={data.campaign_kpis} title="Bottleneck finder"
-              takeaway="For each campaign: the funnel step with the largest gap to the best campaign at that step.">
+              takeaway="For each campaign: the step (attempt → meeting, opp → proposal, proposal → won) with the largest gap to the best campaign at that step. Meeting → opp is not used because opportunities are not always linked to a logged meeting.">
               <Table rows={bottlenecks as unknown as Row[]} dense cols={[
                 { key: "campaign", label: "Campaign" },
                 { key: "step", label: "Weakest step" },

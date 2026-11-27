@@ -58,7 +58,9 @@ export function Copilot() {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ threadId, message: q, history, page: path, asOf: asOfToTs(asOf), actor }),
       });
-      const j = await r.json();
+      const raw = await r.text();
+      let j: { error?: string; threadId?: string; text: string; trace?: Trace[]; cards?: CardT[]; toolContext?: string };
+      try { j = JSON.parse(raw); } catch { throw new Error(r.status === 504 || /timed out|error occurred/i.test(raw) ? "The analysis took too long (AI provider is slow right now). Please ask again or narrow the question." : raw.slice(0, 200)); }
       if (!r.ok) throw new Error(j.error || r.statusText);
       if (j.threadId && j.threadId !== threadId) { setThreadId(j.threadId); try { localStorage.setItem("gc.thread", j.threadId); } catch { /* ignore */ } }
       setMsgs((m) => [...m, { role: "assistant", content: j.text, trace: j.trace, cards: (j.cards ?? []).map((c: CardT) => ({ ...c, status: "pending" })), toolContext: j.toolContext }]);

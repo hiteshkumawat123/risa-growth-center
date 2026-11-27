@@ -41,17 +41,16 @@ export function buildTools(ctx: { asOf: string; threadId: string | null; trace: 
       })),
     }),
     get_metric: tool({
-      description: `Run a pre-built semantic metric at the current as-of date. Names: ${METRICS.map((m) => m.name).join(", ")}. Optional filters: campaign_id, channel_class (cold|warm|inbound|new), support_type (cash|in_kind).`,
+      description: `Run one or more pre-built semantic metrics at the current as-of date in ONE call (pass several names to save steps). Names: ${METRICS.map((m) => m.name).join(", ")}. Optional filters apply to all: campaign_id, channel_class (cold|warm|inbound|new), support_type (cash|in_kind).`,
       inputSchema: z.object({
-        name: z.string(),
+        names: z.array(z.string()).min(1).max(8),
         campaign_id: z.string().optional(),
         channel_class: z.enum(["cold", "warm", "inbound", "new"]).optional(),
         support_type: z.enum(["cash", "in_kind"]).optional(),
       }),
-      execute: wrap("get_metric", async ({ name, ...params }: { name: string; campaign_id?: string; channel_class?: "cold" | "warm" | "inbound" | "new"; support_type?: "cash" | "in_kind" }) => {
-        const r = await runMetric(name, params, ctx.asOf);
-        if (r.error) return { error: r.error, sql: r.sql };
-        return { metric: r.name, data_origin: r.origin, as_of: ctx.asOf, sql: r.sql, ...cap(r.rows) };
+      execute: wrap("get_metric", async ({ names, ...params }: { names: string[]; campaign_id?: string; channel_class?: "cold" | "warm" | "inbound" | "new"; support_type?: "cash" | "in_kind" }) => {
+        const rs = await Promise.all(names.map((n) => runMetric(n, params, ctx.asOf).catch((e) => ({ name: n, error: (e as Error).message, sql: "", rows: [], origin: "mixed" as const }))));
+        return Object.fromEntries(rs.map((r) => [r.name, r.error ? { error: r.error } : { data_origin: r.origin, sql: r.sql, ...cap(r.rows, 40) }]));
       }),
     }),
     run_readonly_sql: tool({
@@ -65,9 +64,10 @@ export function buildTools(ctx: { asOf: string; threadId: string | null; trace: 
       }),
     }),
     calculate: tool({
-      description: "Deterministic math. Use for EVERY calculation. Pass an expression and optional named variables, e.g. expression 'meetings / attempts * 100', variables {meetings: 7, attempts: 224}.",
-      inputSchema: z.object({ expression: z.string(), variables: z.record(z.string(), z.number()).optional() }),
-      execute: wrap("calculate", async ({ expression, variables }: { expression: string; variables?: Record<string, number> }) => calculate(expression, variables ?? {})),
+      description: "Deterministic math. Use for EVERY calculation. Pass several expressions in ONE call, e.g. expressions ['m / a * 100', '28 - 24'] with variables {m: 7, a: 224}.",
+      inputSchema: z.object({ expressions: z.array(z.string()).min(1).max(12), variables: z.record(z.string(), z.number()).optional() }),
+      execute: wrap("calculate", async ({ expressions, variables }: { expressions: string[]; variables?: Record<string, number> }) =>
+        ({ results: expressions.map((ex) => { try { return calculate(ex, variables ?? {}); } catch (e) { return { expression: ex, error: (e as Error).message }; } }) })),
     }),
     run_scenario: tool({
       description: "Run the pre-fest cash model (S_pre, signed, liquidity and solvency caps, run size, floor coverage, T-30 step-down) for worst|base|best with optional overrides of any input (X, K, vendor_credit, P_share, F_share, D, b, c_A, c_B, slot_cap, V_A, fill). Values in ₹ lakh / shares.",
