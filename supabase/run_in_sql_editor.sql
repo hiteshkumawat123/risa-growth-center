@@ -76,7 +76,7 @@ begin
     counts := counts || jsonb_build_object('opportunity_history', jsonb_array_length(p->'opportunity_history'));
   end if;
   if p ? 'partner_opportunities' then
-    delete from growth.partner_opportunities;
+    delete from growth.partner_opportunities where true;
     insert into growth.partner_opportunities(opportunity_name, brand_name, primary_contact_name, originating_campaign_name, support_type,
       created_at, opportunity_id, brand_id, primary_contact_id, sponsor_campaign_id)
     select distinct on (x.opportunity_id) x.* from jsonb_to_recordset(p->'partner_opportunities') as x(opportunity_name text, brand_name text,
@@ -93,21 +93,21 @@ begin
     counts := counts || jsonb_build_object('brand_qualification', jsonb_array_length(p->'brand_qualification'));
   end if;
   if p ? 'brands' then
-    delete from growth.brands;
+    delete from growth.brands where true;
     insert into growth.brands(brand_name, industry, owner_name, created_at, brand_id, owner_id)
     select distinct on (x.brand_id) x.* from jsonb_to_recordset(p->'brands') as x(brand_name text, industry text, owner_name text,
       created_at timestamptz, brand_id text, owner_id text);
     counts := counts || jsonb_build_object('brands', jsonb_array_length(p->'brands'));
   end if;
   if p ? 'sponsor_contacts' then
-    delete from growth.sponsor_contacts;
+    delete from growth.sponsor_contacts where true;
     insert into growth.sponsor_contacts(contact_name, job_title, brand_name, created_at, contact_id, brand_id)
     select distinct on (x.contact_id) x.* from jsonb_to_recordset(p->'sponsor_contacts') as x(contact_name text, job_title text,
       brand_name text, created_at timestamptz, contact_id text, brand_id text);
     counts := counts || jsonb_build_object('sponsor_contacts', jsonb_array_length(p->'sponsor_contacts'));
   end if;
   if p ? 'sponsor_campaigns' then
-    delete from growth.sponsor_campaigns;
+    delete from growth.sponsor_campaigns where true;
     insert into growth.sponsor_campaigns(campaign_name, channel, objective, audience, owner_name, planned_start_at, planned_end_at,
       created_at, sponsor_campaign_id, owner_id)
     select distinct on (x.sponsor_campaign_id) x.* from jsonb_to_recordset(p->'sponsor_campaigns') as x(campaign_name text, channel text,
@@ -123,7 +123,7 @@ begin
     counts := counts || jsonb_build_object('targets', jsonb_array_length(p->'targets'));
   end if;
   if p ? 'sponsor_activations' then
-    delete from growth.sponsor_activations;
+    delete from growth.sponsor_activations where true;
     insert into growth.sponsor_activations(brand_name, opportunity_name, attendee_campaign_name, activation_note, linked_at, activation_id,
       brand_id, opportunity_id, attendee_campaign_id)
     select distinct on (x.activation_id) x.* from jsonb_to_recordset(p->'sponsor_activations') as x(brand_name text, opportunity_name text,

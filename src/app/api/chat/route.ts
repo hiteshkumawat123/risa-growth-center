@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       : { role: "user", content: h.content });
 
   const google = createGoogleGenerativeAI({ apiKey });
-  const modelId = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const modelId = process.env.GEMINI_MODEL || "gemini-3.8-flash";
   let text = "";
   try {
     const result = await generateText({
