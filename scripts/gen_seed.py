@@ -86,7 +86,7 @@ app.append("insert into growth.seed_assumptions(key,label,value,unit,min_value,m
 R = [ # rule_id, scope_type, scope_id, metric, label, unit, min_n, scale_at, hold_at, stop_below, check_by, a_scale, a_hold, a_change, a_stop
 ]
 for cid in ['SC01','SC02','SC03','SC04','SC05','SC06']:
-    R.append((f'R_{cid}_MPA','campaign',cid,'meetings_per_attempt','Meetings held per attempt','ratio',10,0.50,0.15,0.05,'Weekly',
+    R.append((f'R_{cid}_MPA','campaign',cid,'meetings_per_attempt','Meetings held per attempt','ratio',5,0.50,0.15,0.05,'Weekly',
       'Move more attempts / owner time here','Keep running at current volume','Change the message or audience; review in 1 week','Stop the channel; move the owner to warm intros'))
     R.append((f'R_{cid}_WIN','campaign',cid,'win_rate','Opportunities that ended confirmed','ratio',5,0.60,0.30,0.05,'Weekly',
       'Add proposal capacity','Hold','Tighten qualification before proposals','Stop opening opps from this channel; close out stale deals'))
