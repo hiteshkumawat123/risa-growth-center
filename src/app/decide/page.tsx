@@ -108,12 +108,14 @@ function Reallocation({ kpis }: { kpis: Row[] }) {
     const uf = unit(f), ut = unit(t);
     const amt = Math.min(amount, Number(f.spend_inr ?? 0));
     const attLost = uf.costPerAttempt ? amt / uf.costPerAttempt : 0;
-    const attGain = ut.costPerAttempt ? amt / ut.costPerAttempt : 0;
+    // Supply cap: a channel cannot grow beyond 2× its observed attempts (warm intros and referrals are supply-limited).
+    const attGainRaw = ut.costPerAttempt ? amt / ut.costPerAttempt : 0;
+    const attGain = Math.min(attGainRaw, ut.n);
     const avgDeal = ut.avgDeal ?? uf.avgDeal ?? 100000;
     const mtgDelta = attGain * ut.mpa - attLost * uf.mpa;
     const dealsDelta = attGain * ut.mpa * ut.dealsPerMeeting - attLost * uf.mpa * uf.dealsPerMeeting;
     return { amt, attLost, attGain, mtgDelta, dealsDelta, spreDelta: (dealsDelta * avgDeal * capRate) / 1e5, uf, ut,
-      assumedDeal: ut.avgDeal == null, smallN: ut.n < 20 || uf.n < 20 };
+      assumedDeal: ut.avgDeal == null, smallN: ut.n < 20 || uf.n < 20, capped: attGainRaw > ut.n };
   }, [kpis, from, to, amount]);
   return (
     <Card title="Budget reallocation simulator" origin="simulated"
@@ -134,7 +136,7 @@ function Reallocation({ kpis }: { kpis: Row[] }) {
       )}
       {sim && <p className="mt-2 text-[12px] text-stone-500">
         Rates used: source {pct(sim.uf.mpa)} mtg/attempt, {pct(sim.uf.dealsPerMeeting)} cash deals/meeting; target {pct(sim.ut.mpa)}, {pct(sim.ut.dealsPerMeeting)}. <Badge origin="sourced" /> rates · <Badge origin="simulated" /> spend
-        {sim.assumedDeal && <> · avg deal assumed ₹1.0L <Badge origin="assumption" /></>}{sim.smallN && <> · small sample, directional only</>}
+        {sim.assumedDeal && <> · avg deal assumed ₹1.0L <Badge origin="assumption" /></>}{sim.smallN && <> · small sample, directional only</>}{sim.capped && <> · <b>supply-capped</b>: target cannot more than double its {num(sim.ut.n, 0)} observed attempts, so extra ₹ buys nothing</>}
       </p>}
     </Card>
   );

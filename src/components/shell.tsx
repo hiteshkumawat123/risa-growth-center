@@ -15,6 +15,7 @@ const NAV: { href: string; label: string; group?: string }[] = [
   { href: "/scenario", label: "Scenario Lab" },
   { href: "/assumptions", label: "Assumptions" },
   { href: "/data", label: "Data" },
+  { href: "/eval", label: "Chatbot eval" },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
