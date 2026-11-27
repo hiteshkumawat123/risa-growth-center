@@ -44,6 +44,7 @@ export async function POST(req: Request) {
   let text = "";
   let modelId = models[0];
   let lastErr = "";
+  const t0 = Date.now();
   for (const m of models) {
     modelId = m;
     trace = [];
@@ -57,12 +58,20 @@ export async function POST(req: Request) {
         stopWhen: isStepCount(10),
         temperature: 0,
         maxRetries: 1,
+        // Low thinking keeps multi-step tool use fast; each model gets a hard 80 s budget before we fall back.
+        providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
+        abortSignal: AbortSignal.timeout(80_000),
+        onStepFinish: (s) => console.log(`[copilot] ${m} step tools=${s.toolCalls.map((c) => c.toolName).join(",") || "-"} t=${Date.now() - t0}ms`),
       });
+      console.log(`[copilot] ${m} done in ${Date.now() - t0}ms, ${trace.length} tool calls`);
       text = result.text?.trim() || "I ran the tools but did not produce a final answer. Please rephrase or ask a narrower question.";
       lastErr = "";
       break;
     } catch (e) {
       lastErr = (e as Error).message || "Model error";
+      console.log(`[copilot] ${m} failed after ${Date.now() - t0}ms: ${lastErr.slice(0, 200)}`);
+      if (Date.now() - t0 > 200_000) break;
+      if (/timeout|aborted/i.test(lastErr)) continue;
       if (!/high demand|overloaded|unavailable|no longer available|not found|503|429|quota|exhausted|rate/i.test(lastErr)) break;
     }
   }
