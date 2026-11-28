@@ -1,133 +1,169 @@
-"use client";
-import { useApp, useMetrics, usePost, type Row } from "@/components/app-state";
-import { AskButton, Card, ErrorBox, Kpi, MetricCard, PageHeader, Skeleton, Table } from "@/components/ui";
-import { lakh, num, pct, ratio } from "@/lib/format";
-import { CampaignTable } from "@/components/campaign-table";
+import Link from "next/link";
 
-type ScenarioResp = { result: Record<string, number>; checkpoint: { cleared_cash_lakh: number | null; label: string; T30_target_lakh: number; receipts_logged: number } };
+const APP_URL = "https://risa-growth-center-tawny.vercel.app/overview";
+const REPO_URL = "https://github.com/hiteshkumawat123/risa-growth-center";
+const DECK_URL = "/Hitesh_Kumawat_Challenge_B_Deck.pdf";
 
-export default function Overview() {
-  const { scenario } = useApp();
-  const { data, error, loading } = useMetrics(["funnel", "funnel_by_campaign", "targets_vs_actuals", "campaign_kpis", "cash_collected", "pre_fest_window"]);
-  const sc = usePost<ScenarioResp>("/api/scenario", { name: scenario });
-  if (error) return <ErrorBox msg={error} />;
-  const f = data?.funnel.rows[0] ?? {};
-  const t = data?.targets_vs_actuals.rows[0] ?? {};
-  const cash = data?.cash_collected.rows[0] ?? {};
-  const receipts = Number(cash.receipts_logged ?? 0);
+const NUMBERS = [
+  { k: "Fest budget X", v: "₹70.0L", s: "committed costs K ₹26.0L", tag: "Assumption" },
+  { k: "Sponsor cash floor", v: "₹21.0L", s: "30% of X, by T-14; above all of 2025 signed (₹20.0L)", tag: "Assumption" },
+  { k: "Worst case", v: "₹8.3L", s: "repeats 2025's last month → fest shrinks to ₹30.2L", tag: "Model" },
+  { k: "Base case", v: "₹26.0L", s: "1.24× the floor · fest of ₹69.5L", tag: "Model", hi: true },
+  { k: "Stretch", v: "₹39.8L", s: "1.89× the floor · full ₹70.0L fest", tag: "Model" },
+];
 
-  const stages = [
-    { k: "prospects", label: "Prospects", sub: "brands touched" },
-    { k: "conversations", label: "Conversations", sub: "brands replied / met / introduced / inbound" },
-    { k: "proposals", label: "Proposals", sub: "opps that reached proposal_sent" },
-    { k: "signed", label: "Signed", sub: "latest stage partner_confirmed" },
-  ];
-  const max = Number(f.prospects ?? 1) || 1;
+const QUESTIONS = [
+  { n: "1", q: "How high can we aim?", a: "Pre-fest sponsor cash, not signed value, decides the fest we can afford. Liquidity and solvency caps turn ₹26.0L of base-case cash into a ₹69.5L fest; a T-30 checkpoint of ₹12.0L cleared cash triggers a budget step-down if missed." },
+  { n: "2", q: "Where do we place bets?", a: "Five strategies ranked by base pre-fest cash: co-created custom IP (₹8.0L), Golden Mile route slots (₹6.8L), arena + pouring rights (₹3.2L), concert sponsors as a pilot (₹2.4L), and the VIP lounge rejected. Renewals and inbound run alongside as run-rate." },
+  { n: "3", q: "How will we know?", a: "Each bet has a hold, scale, change and stop threshold with a check-by week. The app evaluates those rules live against the data and tells the team what to scale or stop." },
+];
 
+const FACTS = [
+  ["24 vs 28", "final confirmed partnerships vs the revised target (20 cash worth ₹20.0L + 4 in-kind)"],
+  ["87% → 0", "cold channels were 87% of outreach attempts but 0 of their 33 opportunities ended confirmed"],
+  ["89% vs 3.1%", "meetings per attempt: warm introductions (8 of 9) vs cold email (7 of 224)"],
+  ["14 · ₹10.5L", "late-stage cold deals stuck for more than 7 days"],
+];
+
+const MODULES = [
+  { href: "/overview", t: "1 · Measure", d: "Funnel from prospects to cash collected, targets vs actuals, campaign KPIs and the projected pre-fest cash position." },
+  { href: "/diagnose", t: "2 · Diagnose", d: "Ranked campaign scorecard, bottleneck finder, stuck deals, weekly trend, lag and what changed in the last 7 days." },
+  { href: "/decide", t: "3 · Decide", d: "Rules engine (scale, hold, change, stop), value vs effort, reallocation simulator and a Scenario Lab with a tornado chart." },
+  { href: "/execute/pipeline", t: "4 · Manage", d: "Campaigns, a drag-and-drop pipeline, tasks with owners and deadlines, and payment receipts. Every change persists and is audited." },
+  { href: "/overview", t: "AI Growth Analyst", d: "A copilot on every page that answers only from live data through tools, shows how it computed each number, says when the data cannot answer, and needs your approval before changing anything." },
+];
+
+const TESTS = [
+  "Ask the copilot: “Why are we behind the revised confirmed-deals target?”, then “Which of those deals are stuck and who owns them?”",
+  "Drag a stuck deal to Lost on the Pipeline board, then re-ask. The funnel, stuck count and the answer all change.",
+  "Ask something the data cannot answer, e.g. “How much cash was in our bank before the fest?”",
+  "Use “Import / reset / audit” to restore the original dataset at any time.",
+];
+
+export default function Intro() {
   return (
-    <div className="space-y-4">
-      <PageHeader title="Measure performance" sub="Live funnel, targets vs actuals, campaign KPIs and the projected pre-fest cash position. Every figure is recomputed from the database on each change.">
-        <AskButton q="Why are we behind the revised confirmed-deals target?" label="Why are we behind target?" />
-      </PageHeader>
-
-      {loading && !data ? <Skeleton h={96} /> : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi label="Signed cash value" origin="sourced" value={lakh(f.signed_cash_inr)}
-            sub={<>{num(f.signed_cash)} cash deals · in-kind {lakh(f.signed_in_kind_inr)} ({num(f.signed_in_kind)}) kept separate</>} />
-          <Kpi label="Confirmed vs target" origin="sourced" value={<>{num(t.confirmed_actual)} / {num(t.confirmed_partnerships_goal)}</>}
-            tone={Number(t.confirmed_gap) >= 0 ? "good" : "bad"} sub={`${t.target_version ?? "—"} · gap ${num(t.confirmed_gap)}`} />
-          <Kpi label="Qualified brands vs target" origin="sourced" value={<>{num(t.qualified_actual)} / {num(t.qualified_brands_goal)}</>}
-            tone={Number(t.qualified_gap) >= 0 ? "good" : "bad"} sub={`gap ${Number(t.qualified_gap) > 0 ? "+" : ""}${num(t.qualified_gap)}`} />
-          <Kpi label="Cash collected" origin="user_entered" value={receipts ? lakh(cash.cash_received_inr) : "Not in dataset"}
-            tone={receipts ? undefined : "warn"} sub={receipts ? `${receipts} receipt(s) logged` : "No bank receipts in source data. Log receipts in Payments."} />
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
+          <div className="flex items-center gap-2">
+            <span className="grid h-7 w-7 place-items-center rounded-md bg-sun text-[13px] font-black">R</span>
+            <span className="text-[15px] font-black tracking-tight">RISA</span>
+            <span className="ml-2 hidden text-[12.5px] text-stone-500 sm:inline">Growth APM Assignment · Challenge B · Delhi NCR</span>
+          </div>
+          <a href={APP_URL} className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-black">Open the app →</a>
         </div>
-      )}
+      </header>
 
-      <div className="grid gap-4 xl:grid-cols-5">
-        <MetricCard m={data?.funnel} className="xl:col-span-3" title="Sponsor funnel: prospects → cash"
-          takeaway={data ? <>Of {num(f.prospects)} brands touched, {num(f.signed)} signed ({pct(ratio(f.signed, f.prospects))}). Proposal → signed is {pct(ratio(f.signed, f.proposals))}; the leak is upstream.</> : null}>
-          {!data ? <Skeleton /> : (
-            <div className="space-y-2" role="list">
-              {stages.map((s, i) => {
-                const v = Number(f[s.k] ?? 0);
-                const prev = i ? Number(f[stages[i - 1].k] ?? 0) : null;
-                return (
-                  <div key={s.k} role="listitem" className="grid grid-cols-[150px_1fr_120px] items-center gap-3">
-                    <div><div className="text-[13px] font-medium">{s.label}</div><div className="text-[11px] text-stone-500">{s.sub}</div></div>
-                    <div className="h-6 rounded bg-stone-100"><div className="h-6 rounded bg-sun" style={{ width: `${Math.max(2, (v / max) * 100)}%` }} /></div>
-                    <div className="text-right tnum text-[13px]"><b>{num(v)}</b>{prev != null && <span className="text-stone-500"> · {pct(ratio(v, prev), 0)} of prev</span>}</div>
-                  </div>
-                );
-              })}
-              <div className="grid grid-cols-[150px_1fr_120px] items-center gap-3">
-                <div><div className="text-[13px] font-medium">Cash collected</div><div className="text-[11px] text-stone-500">logged receipts only</div></div>
-                <div className="text-[12px] text-change">{receipts ? `${lakh(cash.cash_received_inr)} received` : "Not in dataset: confirmed value is a commitment, not cash. Log receipts to track this stage."}</div>
-                <div className="text-right tnum text-[13px]"><b>{receipts ? lakh(cash.cash_received_inr) : "—"}</b></div>
-              </div>
+      <main>
+        <section className="mx-auto max-w-6xl px-6 pb-10 pt-14">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-stone-500">Challenge B · Sponsorship cash before the fest</p>
+          <h1 className="mt-3 text-[44px] font-black leading-[1.05] tracking-tight sm:text-[56px]">Hitesh Kumawat</h1>
+          <p className="mt-1 text-[17px] text-stone-600">IIT Kharagpur</p>
+          <p className="mt-6 max-w-3xl text-[22px] font-semibold leading-snug">
+            A ₹70L fest needs <span className="bg-sun px-1">₹21.0L of sponsor cash</span> before the fest. The base case brings ₹26.0L, 1.24× the floor.
+          </p>
+          <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-stone-600">
+            This is the Sponsorship Growth Center: an analytics dashboard, a campaign management tool and an embedded AI Growth Analyst built on the CampusFest 2025 sponsor dataset, to maximise sponsorship cash collected before the fest in Delhi NCR.
+          </p>
+
+          <div className="mt-8 rounded-xl border-2 border-ink bg-white p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div>
+              <div className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">Live app</div>
+              <a href={APP_URL} className="mt-1 block break-all text-[17px] font-semibold underline decoration-sun decoration-[3px] underline-offset-4 hover:decoration-ink">
+                {APP_URL.replace("https://", "")}
+              </a>
+              <p className="mt-1 text-[13px] text-stone-500">Every number is computed live from the database; edits persist and update the analytics and the copilot.</p>
             </div>
-          )}
-        </MetricCard>
+            <a href={APP_URL} className="mt-4 inline-flex shrink-0 items-center rounded-lg bg-sun px-5 py-3 text-[15px] font-bold hover:brightness-95 sm:mt-0">
+              Open the Growth Center →
+            </a>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+            <a href={DECK_URL} className="rounded-md border border-line bg-white px-3 py-1.5 hover:border-ink">Read the 3-slide deck (PDF)</a>
+            <a href={REPO_URL} className="rounded-md border border-line bg-white px-3 py-1.5 hover:border-ink">Code and README on GitHub</a>
+            <a href={`${REPO_URL}/blob/main/DEMO.md`} className="rounded-md border border-line bg-white px-3 py-1.5 hover:border-ink">3-minute demo script</a>
+            <a href={`${REPO_URL}/blob/main/EVAL.md`} className="rounded-md border border-line bg-white px-3 py-1.5 hover:border-ink">Evaluation log</a>
+          </div>
+        </section>
 
-        <Card className="xl:col-span-2" title="Projected outcome (model)" origin="assumption" takeaway={`Scenario: ${scenario}. Pre-fest sponsor cash vs the ₹${sc.data?.result.F?.toFixed(1) ?? "—"}L floor, and the fest we can afford.`}
-          sql={["S_pre = c_A·V_A + c_B·fill·cap", "Liquidity cap = (S_pre + P)/(1 − vendor credit) · Solvency cap = [Signed + P − b(Signed − S_pre)]/(1 − D)", "Run size = max(K, min(X, caps))"]}>
-          {!sc.data ? (sc.error ? <ErrorBox msg={sc.error} /> : <Skeleton />) : (
-            <div className="grid grid-cols-2 gap-2 text-[13px]">
-              {[
-                ["Pre-fest cash S_pre", `₹${sc.data.result.S_pre.toFixed(1)}L`, sc.data.result.S_pre >= sc.data.result.F ? "text-scale" : "text-stop"],
-                ["Floor F (by T-14)", `₹${sc.data.result.F.toFixed(1)}L`, ""],
-                ["Floor coverage", `${sc.data.result.floor_coverage.toFixed(2)}×`, sc.data.result.floor_coverage >= 1 ? "text-scale" : "text-stop"],
-                ["Signed sponsorship", `₹${sc.data.result.signed.toFixed(1)}L`, ""],
-                ["Fest we can run", `₹${sc.data.result.run_size.toFixed(1)}L`, ""],
-                ["Binding constraint", String(sc.data.result.binding), ""],
-              ].map(([k, v, c]) => (
-                <div key={k} className="rounded-md bg-stone-50 p-2"><div className="text-[11px] text-stone-500">{k}</div><div className={`text-[16px] font-semibold tnum ${c}`}>{v}</div></div>
+        <section className="border-y border-line bg-white">
+          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px bg-line sm:grid-cols-5">
+            {NUMBERS.map((n) => (
+              <div key={n.k} className={`p-5 ${n.hi ? "bg-sun-soft" : "bg-white"}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-semibold uppercase tracking-wide text-stone-500">{n.k}</span>
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 text-[10px] text-amber-800">{n.tag}</span>
+                </div>
+                <div className="mt-1 text-[28px] font-black tnum">{n.v}</div>
+                <div className="text-[12px] leading-snug text-stone-600">{n.s}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-6 py-12">
+          <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-stone-500">The plan in three questions</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {QUESTIONS.map((q) => (
+              <div key={q.n} className="rounded-xl border border-line bg-white p-5">
+                <div className="grid h-8 w-8 place-items-center rounded-full bg-ink text-[13px] font-bold text-white">{q.n}</div>
+                <h3 className="mt-3 text-[17px] font-bold">{q.q}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-stone-600">{q.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="bg-ink text-white">
+          <div className="mx-auto max-w-6xl px-6 py-12">
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-stone-400">What the 2025 data says</h2>
+            <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {FACTS.map(([v, d]) => (
+                <div key={v}>
+                  <div className="text-[30px] font-black text-sun tnum">{v}</div>
+                  <p className="mt-1 text-[14px] leading-snug text-stone-300">{d}</p>
+                </div>
               ))}
-              <div className="col-span-2 rounded-md border border-line p-2 text-[12px]">
-                <b>T-30 checkpoint (₹{sc.data.checkpoint.T30_target_lakh}L cleared):</b> {sc.data.checkpoint.label}
-              </div>
             </div>
-          )}
-        </Card>
-      </div>
+            <p className="mt-6 text-[12.5px] text-stone-400">Sourced from the dataset after cleaning (duplicate retries removed, latest state per deal, cash and in-kind kept separate), as of 20 Apr 2025.</p>
+          </div>
+        </section>
 
-      <MetricCard m={data?.campaign_kpis} title="Campaign KPIs"
-        takeaway={data ? kpiTakeaway(data.campaign_kpis.rows) : null}>
-        {!data ? <Skeleton /> : <CampaignTable rows={data.campaign_kpis.rows} />}
-      </MetricCard>
+        <section className="mx-auto max-w-6xl px-6 py-12">
+          <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-stone-500">What is inside the app</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {MODULES.map((m) => (
+              <Link key={m.t} href={m.href} className="group rounded-xl border border-line bg-white p-4 hover:border-ink">
+                <div className="text-[15px] font-bold">{m.t} <span className="text-stone-400 group-hover:text-ink">→</span></div>
+                <p className="mt-1.5 text-[13px] leading-snug text-stone-600">{m.d}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <MetricCard m={data?.funnel_by_campaign} title="Funnel by campaign" takeaway="Prospects and conversations are brands; proposals and signed are opportunities, attributed to the originating campaign.">
-          {!data ? <Skeleton /> : (
-            <Table rows={data.funnel_by_campaign.rows} dense cols={[
-              { key: "campaign_name", label: "Campaign" },
-              { key: "channel_class", label: "Class" },
-              { key: "prospects", label: "Prospects", align: "right" },
-              { key: "conversations", label: "Conv.", align: "right" },
-              { key: "proposals", label: "Proposals", align: "right" },
-              { key: "signed", label: "Signed", align: "right" },
-              { key: "confirmed_cash_inr", label: "Cash value", align: "right", render: (r) => lakh(r.confirmed_cash_inr) },
-            ]} />
-          )}
-        </MetricCard>
-        <MetricCard m={data?.pre_fest_window} title="Last 30 days before the fest" takeaway="The worst-case anchor of the model: what the final month delivered in 2025.">
-          {!data ? <Skeleton /> : (
-            <Table rows={data.pre_fest_window.rows} cols={[
-              { key: "support_type", label: "Type" },
-              { key: "deals", label: "Deals", align: "right" },
-              { key: "value_inr", label: "Value", align: "right", render: (r) => lakh(r.value_inr) },
-            ]} empty="No confirmations in the 30 days before the fest at this as-of date" />
-          )}
-        </MetricCard>
-      </div>
+        <section className="mx-auto max-w-6xl px-6 pb-14">
+          <div className="rounded-xl border border-line bg-white p-6">
+            <h2 className="text-[17px] font-bold">Try it in two minutes</h2>
+            <ol className="mt-3 space-y-2">
+              {TESTS.map((t, i) => (
+                <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-stone-700">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sun text-[12px] font-bold">{i + 1}</span>{t}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 text-[12.5px] text-stone-500">
+              Every widget is badged <b>Sourced</b>, <b>Simulated</b>, <b>Assumption</b> or <b>User-entered</b>, with the exact SQL one click away. 2025 budgets, spend and the payment schedule are simulated because the dataset has none.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-line bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-4 text-[12.5px] text-stone-500">
+          <span>Hitesh Kumawat · IIT Kharagpur · RISA Labs Growth APM Assignment, Challenge B (Delhi NCR)</span>
+          <a href={APP_URL} className="font-semibold text-ink underline underline-offset-2">{APP_URL.replace("https://", "")}</a>
+        </div>
+      </footer>
     </div>
   );
 }
-
-function kpiTakeaway(rows: Row[]) {
-  const y25 = rows.filter((r) => Number(r.season) === 2025 && Number(r.attempts) > 0);
-  if (!y25.length) return null;
-  const best = [...y25].sort((a, b) => Number(b.meetings_per_attempt) - Number(a.meetings_per_attempt))[0];
-  const worst = [...y25].sort((a, b) => Number(a.meetings_per_attempt) - Number(b.meetings_per_attempt))[0];
-  return <>{String(best.campaign_name)} books {pct(best.meetings_per_attempt)} meetings per attempt; {String(worst.campaign_name)} only {pct(worst.meetings_per_attempt)} on {num(worst.attempts)} attempts. Budget and spend for 2025 are simulated.</>;
-}
-

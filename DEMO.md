@@ -1,10 +1,10 @@
 # 3-minute demo script
 
-Live app: https://risa-growth-center-tawny.vercel.app · Start from a clean state: **Data → Reset to original dataset**.
+Live app: https://risa-growth-center-tawny.vercel.app · The home page introduces the project; click **Open the Growth Center**. Start from a clean state: **Import / reset / audit → Reset to original dataset**.
 
 | Time | Do | Say / point at |
 |---|---|---|
-| 0:00 | Open **Overview** | Goal is pre-fest *cash*. 24 confirmed vs 28 revised target (red), qualified 60 vs 55 (green). Cash collected says **Not in dataset**: confirmed value is a commitment, not cash. Projected outcome: base S_pre ₹26.0L vs ₹21.0L floor, fest we can run ₹69.5L. Every card has an origin badge and **View SQL**. |
+| 0:00 | Open **1 · Measure** (/overview) | Goal is pre-fest *cash*. 24 confirmed vs 28 revised target (red), qualified 60 vs 55 (green). Cash collected says **Not in dataset**: confirmed value is a commitment, not cash. Projected outcome: base S_pre ₹26.0L vs ₹21.0L floor, fest we can run ₹69.5L. Every card has an origin badge and **View SQL**. |
 | 0:20 | Switch scenario to **Worst**, move the **As of** date to 1 Mar, then back to "last record" | The projection drops to ₹8.3L / ₹30.2L; the as-of date replays history without future leakage (fewer confirmations on 1 Mar). |
 | 0:35 | Open the copilot (right panel), click **"Why are we behind the revised confirmed-deals target?"** | Answer: 24 vs 28; cold channels are 87% of attempts but 0 of 33 cold opportunities confirmed; warm/inbound delivered all 24. Expand **How computed**: get_metric, evaluate_rules, SQL, calculate. |
 | 1:00 | Type **"Which of those deals are stuck and who owns them?"** | Follow-up resolved from thread context: 14 late-stage cold deals worth ₹10.5L with owners (Riya, Meera, Nisha). |

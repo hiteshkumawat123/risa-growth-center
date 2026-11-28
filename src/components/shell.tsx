@@ -5,38 +5,40 @@ import { useApp, type ScenarioName } from "./app-state";
 import { Copilot } from "./copilot";
 
 const NAV: { href: string; label: string; group?: string }[] = [
-  { href: "/", label: "Overview" },
-  { href: "/diagnose", label: "Diagnose" },
-  { href: "/decide", label: "Decide" },
-  { href: "/execute/campaigns", label: "Campaigns", group: "Execute" },
-  { href: "/execute/pipeline", label: "Pipeline", group: "Execute" },
-  { href: "/execute/tasks", label: "Tasks", group: "Execute" },
-  { href: "/execute/payments", label: "Payments", group: "Execute" },
-  { href: "/scenario", label: "Scenario Lab" },
-  { href: "/assumptions", label: "Assumptions" },
-  { href: "/data", label: "Data" },
-  { href: "/eval", label: "Chatbot eval" },
+  { href: "/overview", label: "1 · Measure" },
+  { href: "/diagnose", label: "2 · Diagnose" },
+  { href: "/decide", label: "3 · Decide" },
+  { href: "/execute/campaigns", label: "Campaigns", group: "4 · Manage" },
+  { href: "/execute/pipeline", label: "Pipeline", group: "4 · Manage" },
+  { href: "/execute/tasks", label: "Tasks", group: "4 · Manage" },
+  { href: "/execute/payments", label: "Payments", group: "4 · Manage" },
+  { href: "/scenario", label: "Scenario Lab", group: "Model & data" },
+  { href: "/assumptions", label: "Assumptions", group: "Model & data" },
+  { href: "/definitions", label: "Data & definitions", group: "Model & data" },
+  { href: "/data", label: "Import / reset / audit", group: "Model & data" },
+  { href: "/eval", label: "Chatbot eval", group: "Model & data" },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { asOf, setAsOf, scenario, setScenario, actor, setActor, copilotOpen, setCopilotOpen } = useApp();
+  if (path === "/") return <>{children}</>; // the intro page has no app chrome
   let lastGroup: string | undefined;
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-52 shrink-0 flex-col border-r border-line bg-white md:flex">
-        <div className="border-b border-line px-4 py-4">
+        <Link href="/" className="block border-b border-line px-4 py-4 hover:bg-stone-50" aria-label="About this project">
           <div className="flex items-center gap-2">
             <span className="grid h-7 w-7 place-items-center rounded-md bg-sun text-[13px] font-black">R</span>
             <span className="text-[15px] font-black tracking-tight">RISA</span>
           </div>
           <p className="mt-1 text-[11.5px] leading-snug text-stone-500">Sponsorship Growth Center<br />Challenge B · Delhi NCR</p>
-        </div>
+        </Link>
         <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label="Main">
           {NAV.map((n) => {
             const header = n.group && n.group !== lastGroup ? n.group : null;
             lastGroup = n.group;
-            const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
+            const active = path.startsWith(n.href);
             return (
               <div key={n.href}>
                 {header && <div className="mt-3 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{header}</div>}
