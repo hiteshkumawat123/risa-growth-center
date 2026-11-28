@@ -1,6 +1,6 @@
 # RISA Sponsorship Growth Center (Challenge B)
 
-**Hitesh Kumawat · IIT Kharagpur** · Live app: https://risa-growth-center-tawny.vercel.app (intro page; the dashboard is at /overview) · Demo script: `DEMO.md` · Eval: `EVAL.md` · Screenshots: `docs/screenshots/`
+**Hitesh Kumawat · IIT Kharagpur** · Live app: https://risa-growth-center-tawny.vercel.app · Demo script: `DEMO.md` · Eval: `EVAL.md` · Screenshots: `docs/screenshots/`
 
 An analytics dashboard, campaign management tool and embedded AI Growth Analyst for one goal: **maximise sponsorship cash collected before the fest** (Delhi NCR). Every number is computed live from a Postgres database; every write persists, is audited and immediately changes the analytics and the copilot's answers.
 

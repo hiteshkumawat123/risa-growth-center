@@ -22,12 +22,11 @@ const NAV: { href: string; label: string; group?: string }[] = [
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { asOf, setAsOf, scenario, setScenario, actor, setActor, copilotOpen, setCopilotOpen } = useApp();
-  if (path === "/") return <>{children}</>; // the intro page has no app chrome
   let lastGroup: string | undefined;
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-52 shrink-0 flex-col border-r border-line bg-white md:flex">
-        <Link href="/" className="block border-b border-line px-4 py-4 hover:bg-stone-50" aria-label="About this project">
+        <Link href="/" className="block border-b border-line px-4 py-4 hover:bg-stone-50" aria-label="Home">
           <div className="flex items-center gap-2">
             <span className="grid h-7 w-7 place-items-center rounded-md bg-sun text-[13px] font-black">R</span>
             <span className="text-[15px] font-black tracking-tight">RISA</span>
@@ -38,7 +37,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {NAV.map((n) => {
             const header = n.group && n.group !== lastGroup ? n.group : null;
             lastGroup = n.group;
-            const active = path.startsWith(n.href);
+            const active = n.href === "/overview" ? path === "/" || path.startsWith("/overview") : path.startsWith(n.href);
             return (
               <div key={n.href}>
                 {header && <div className="mt-3 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{header}</div>}

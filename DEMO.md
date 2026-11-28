@@ -1,6 +1,6 @@
 # 3-minute demo script
 
-Live app: https://risa-growth-center-tawny.vercel.app · The home page introduces the project; click **Open the Growth Center**. Start from a clean state: **Import / reset / audit → Reset to original dataset**.
+Live app: https://risa-growth-center-tawny.vercel.app · Start from a clean state: **Import / reset / audit → Reset to original dataset**.
 
 | Time | Do | Say / point at |
 |---|---|---|
